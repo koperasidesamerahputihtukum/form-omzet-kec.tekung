@@ -73,9 +73,10 @@ function App(){
    pdf.setFillColor(255,255,255);pdf.rect(0,0,W,23,'F');
    pdf.setTextColor(0,0,0);pdf.setFont('helvetica','bold');pdf.setFontSize(13);
    pdf.text('LAPORAN OMZET KDMP TINGKAT KECAMATAN',W/2,13,{align:'center'});
-   const top=27,bottom=8,blockH=(H-top-bottom)/Math.max(points.length,1);
-   points.forEach((p,pi)=>{
-    const y=top+pi*blockH;
+   const top=27,bottom=8,blockH=H-top-bottom;
+   const p=points[active];
+   if(p){
+    const y=top;
     const titleH=6;
     const headH=7;
     const recapH=14;
@@ -88,7 +89,7 @@ function App(){
     pdf.setDrawColor(35,35,35);pdf.setLineWidth(.25);
     pdf.setFillColor(235,235,235);pdf.rect(left,y,usableW,titleH,'FD');
     pdf.setTextColor(0,0,0);pdf.setFont('helvetica','bold');pdf.setFontSize(8);
-    pdf.text((p.name||('TITIK KDMP '+(pi+1))).toUpperCase(),W/2,y+4.2,{align:'center'});
+    pdf.text((p.name||'TITIK KDMP').toUpperCase(),W/2,y+4.2,{align:'center'});
     pdf.setFillColor(240,240,240);pdf.rect(left,tableY,labelW,headH,'FD');
     pdf.setFont('helvetica','bold');pdf.setFontSize(6.5);
     pdf.text('KETERANGAN',left+2,tableY+4.6);
@@ -132,7 +133,7 @@ function App(){
      pdf.text(item[0],left+2,yy+lineH*.68);
      pdf.text(item[1],W-right-2,yy+lineH*.68,{align:'right'});
     });
-   });;
+   }
    pdf.setTextColor(0,0,0);pdf.setFont('helvetica','normal');pdf.setFontSize(5);
    pdf.text('Halaman '+(gi+1)+' dari 3 | F4 Portrait',W-right,H-2,{align:'right'});
   }
