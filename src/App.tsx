@@ -98,7 +98,7 @@ function App(){
      const x=left+labelW+di*dayW;
      pdf.setFillColor(240,240,240);pdf.rect(x,tableY,dayW,headH,'FD');
      pdf.setFont('helvetica','bold');pdf.setFontSize(5.5);
-     pdf.text((dayDates[d]||d).toUpperCase(),x+dayW/2,tableY+4.6,{align:'center',maxWidth:dayW-1});
+     pdf.text((dayDates[d]||'HARI / TANGGAL').toUpperCase(),x+dayW/2,tableY+4.6,{align:'center',maxWidth:dayW-1});
     });
     const rowLabels=['BUKTI TRANSFER SETORAN','BUKTI CLOSE SHIFT'];
     rowLabels.forEach((label,ri)=>{
