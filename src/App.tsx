@@ -3,7 +3,7 @@ import { jsPDF } from 'jspdf';
 import { Plus, Trash2, FileDown, MapPin, CalendarDays, ImagePlus, Wallet, Landmark, ClipboardList, CheckCircle2, Camera, ChevronDown, AlertTriangle } from 'lucide-react';
 
 type DayKey='senin'|'selasa'|'rabu'|'kamis'|'jumat'|'sabtu'|'minggu';
-type Entry={transfer:number;cash:number;transferPhoto:string;receiptPhoto:string;status:'ops'|'belum';includeInPdf:boolean};
+type Entry={transfer:number;cash:number;transferPhoto:string;receiptPhoto:string;status:'ops'|'belum'|'belum_operasional';includeInPdf:boolean};
 type Point={id:string;name:string;days:Record<DayKey,Entry>};
 const FIXED_POINTS=['KDKMP TUKUM','KDKMP TEKUNG','KDKMP KARANGBENDO','KDKMP WONOGRIYO'];
 const days:DayKey[]=['senin','selasa','rabu','kamis','jumat','sabtu','minggu'];
@@ -110,9 +110,9 @@ function App(){
      group.forEach((d,di)=>{
       const e=p.days[d],x=left+labelW+di*dayW;
       const photo=ri===0?e.transferPhoto:e.receiptPhoto;
-      if(e.status==='belum'||!photo){
+      if(e.status!=='ops'||!photo){
        pdf.setFont('helvetica','bold');pdf.setFontSize(5.2);pdf.setTextColor(0,0,0);
-       pdf.text('TIDAK ADA TRANSAKSI',x+dayW/2,ry+rowH/2+1,{align:'center',maxWidth:dayW-2});
+       pdf.text(e.status==='belum_operasional'?'BELUM OPERASIONAL':'TIDAK ADA TRANSAKSI',x+dayW/2,ry+rowH/2+1,{align:'center',maxWidth:dayW-2});
       }else{
        drawImageFit(photo,x+1,ry+1,dayW-2,rowH-2);
       }
@@ -148,8 +148,8 @@ function App(){
  <div className="workspace"><div className="pointList">{points.map((p,i)=><div className="pointSelectRow" key={p.id}><button type="button" className={'pointTab '+(active===i?'selected':'')} onClick={()=>setActive(i)}><span className="pointNum">{String(i+1).padStart(2,'0')}</span><span>{p.name}</span><ChevronDown size={14}/></button><label className="generateCheck"><input type="checkbox" checked={selectedPointIds.includes(p.id)} onChange={ev=>setSelectedPointIds(old=>ev.target.checked?[...old,p.id]:old.filter(id=>id!==p.id))}/> PDF</label></div>)}</div>
  {point&&<div className="pointEditor"><div className="pointHead"><div><small>SEDANG DIEDIT</small><h3>{point.name}</h3></div></div>
  
- <div className="dayForms">{transactionSlots.map((d,i)=>{const e=point.days[d];return <div className="dayCard" key={d}><div className="dayTitle"><b>TRANSAKSI {i+1}</b><label className="switchLabel"><input type="checkbox" checked={e.includeInPdf} onChange={ev=>patchEntry(point.id,d,{includeInPdf:ev.target.checked})}/> Masukkan PDF</label><label className="switchLabel"><input type="checkbox" checked={e.status==='belum'} onChange={ev=>patchEntry(point.id,d,{status:ev.target.checked?'belum':'ops',...(ev.target.checked?{transfer:0,cash:0}:{})})}/> Tidak ada transaksi</label></div>
- <label className="transactionDate">HARI / TANGGAL<input type="text" value={dayDates[d]} onChange={ev=>setDayDates(old=>({...old,[d]:ev.target.value}))} placeholder="Masukkan hari / tanggal"/></label><div className="amountGrid"><label>NON TUNAI (QRIS / TRANSFER) (Rp)<input type="number" min="0" value={e.transfer||''} onChange={ev=>patchEntry(point.id,d,{transfer:Math.max(0,Number(ev.target.value))})} placeholder="0" disabled={e.status==='belum'}/></label><label>TUNAI (Rp)<input type="number" min="0" value={e.cash||''} onChange={ev=>patchEntry(point.id,d,{cash:Math.max(0,Number(ev.target.value))})} placeholder="0" disabled={e.status==='belum'}/></label></div>
+ <div className="dayForms">{transactionSlots.map((d,i)=>{const e=point.days[d];return <div className="dayCard" key={d}><div className="dayTitle"><b>TRANSAKSI {i+1}</b><label className="switchLabel"><input type="checkbox" checked={e.includeInPdf} onChange={ev=>patchEntry(point.id,d,{includeInPdf:ev.target.checked})}/> Masukkan PDF</label><label className="switchLabel"><input type="checkbox" checked={e.status==='belum'} onChange={ev=>patchEntry(point.id,d,{status:ev.target.checked?'belum':'ops',...(ev.target.checked?{transfer:0,cash:0}:{})})}/> Tidak ada transaksi</label><label className="switchLabel"><input type="checkbox" checked={e.status==='belum_operasional'} onChange={ev=>patchEntry(point.id,d,{status:ev.target.checked?'belum_operasional':'ops',...(ev.target.checked?{transfer:0,cash:0}:{})})}/> Belum operasional</label></div>
+ <label className="transactionDate">HARI / TANGGAL<input type="text" value={dayDates[d]} onChange={ev=>setDayDates(old=>({...old,[d]:ev.target.value}))} placeholder="Masukkan hari / tanggal"/></label><div className="amountGrid"><label>NON TUNAI (QRIS / TRANSFER) (Rp)<input type="number" min="0" value={e.transfer||''} onChange={ev=>patchEntry(point.id,d,{transfer:Math.max(0,Number(ev.target.value))})} placeholder="0" disabled={e.status!=='ops'}/></label><label>TUNAI (Rp)<input type="number" min="0" value={e.cash||''} onChange={ev=>patchEntry(point.id,d,{cash:Math.max(0,Number(ev.target.value))})} placeholder="0" disabled={e.status==='belum'}/></label></div>
  <div className="uploadGrid"><label className="uploadBox"><input type="file" accept="image/*" disabled={e.status==='belum'} onChange={ev=>upload(point.id,d,'transferPhoto',ev.target.files?.[0])}/><ImagePlus size={17}/><span>{e.transferPhoto?'Bukti transfer terunggah':'Bukti Transfer Setoran'}</span></label><label className="uploadBox"><input type="file" accept="image/*" disabled={e.status==='belum'} onChange={ev=>upload(point.id,d,'receiptPhoto',ev.target.files?.[0])}/><Camera size={17}/><span>{e.receiptPhoto?'Bukti close shift terunggah':'Bukti Close Shift'}</span></label></div>
  <div className="dayTotal">Total hari ini <b>{money(e.status==='ops'?e.transfer+e.cash:0)}</b></div></div>})}</div></div>}</div></section>
  <footer><span><CheckCircle2 size={15}/> Data tersimpan otomatis di perangkat ini</span><div className="headerActions"><button className="secondary" onClick={()=>exportPDF(true)}><ClipboardList size={17}/> Tinjau laporan</button><button className="primary" onClick={()=>exportPDF()}><FileDown size={17}/> Unduh PDF F4 Portrait</button></div></footer>
