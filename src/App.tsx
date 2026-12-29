@@ -70,7 +70,7 @@ function App(){
   for(let gi=0;gi<3;gi++){
    if(gi)pdf.addPage([215,330],'portrait');
    const group=groups[gi];
-   pdf.setFillColor(18,61,50);pdf.rect(0,0,W,23,'F');
+   pdf.setFillColor(0,0,0);pdf.rect(0,0,W,23,'F');
    pdf.setTextColor(255,255,255);pdf.setFont('helvetica','bold');pdf.setFontSize(13);
    pdf.text('LAPORAN OMZET KDMP TINGKAT KECAMATAN',W/2,9,{align:'center'});
    pdf.setFontSize(10);pdf.text('KECAMATAN '+(district||'________________').toUpperCase(),W/2,17,{align:'center'});
@@ -86,11 +86,11 @@ function App(){
     const dayW=(usableW-labelW)/group.length;
     const row1H=bodyH*.56,row2H=bodyH-row1H;
     pdf.setDrawColor(40,40,40);pdf.setLineWidth(.25);
-    pdf.setFillColor(238,145,69);pdf.rect(left,y,usableW,titleH,'FD');
+    pdf.setFillColor(235,235,235);pdf.rect(left,y,usableW,titleH,'FD');
     pdf.setTextColor(25,25,25);pdf.setFont('helvetica','bold');pdf.setFontSize(Math.min(8,Math.max(5,blockH*.075)));
     pdf.text((p.name||('TITIK KDMP '+(pi+1))).toUpperCase(),W/2,y+titleH*.68,{align:'center'});
-    pdf.setFillColor(248,222,201);pdf.rect(left,tableY,labelW,headH,'FD');
-    pdf.setFillColor(248,222,201);pdf.rect(left+labelW,tableY,usableW-labelW,headH,'FD');
+    pdf.setFillColor(245,245,245);pdf.rect(left,tableY,labelW,headH,'FD');
+    pdf.setFillColor(245,245,245);pdf.rect(left+labelW,tableY,usableW-labelW,headH,'FD');
     pdf.setTextColor(25,25,25);pdf.setFont('helvetica','bold');pdf.setFontSize(Math.min(7,Math.max(4,headH*.72)));
     pdf.text('KETERANGAN',left+1.5,tableY+headH*.68);
     pdf.text('TANGGAL',left+labelW+(usableW-labelW)/2,tableY+headH*.34,{align:'center'});
@@ -140,7 +140,7 @@ function App(){
      ['Total Omzet Keseluruhan:',fmt(sum.cash+sum.transfer)]
     ].forEach((item,i)=>{
      const yy=recapY+i*lineH;
-     pdf.setFillColor(i===2?238:255,i===2?245:255,i===2?240:255);
+     pdf.setFillColor(i===2?235:255,i===2?235:255,i===2?235:255);
      pdf.rect(left,yy,usableW,lineH,'FD');
      pdf.text(item[0],left+2,yy+lineH*.68);
      pdf.text(item[1],W-right-2,yy+lineH*.68,{align:'right'});
