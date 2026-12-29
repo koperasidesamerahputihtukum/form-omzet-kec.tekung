@@ -69,10 +69,9 @@ function App(){
   for(let gi=0;gi<3;gi++){
    if(gi)pdf.addPage([215,330],'portrait');
    const group=groups[gi];
-   pdf.setFillColor(0,0,0);pdf.rect(0,0,W,23,'F');
-   pdf.setTextColor(255,255,255);pdf.setFont('helvetica','bold');pdf.setFontSize(13);
-   pdf.text('LAPORAN OMZET KDMP TINGKAT KECAMATAN',W/2,9,{align:'center'});
-   pdf.setFontSize(10);pdf.text('KECAMATAN '+(district||'________________').toUpperCase(),W/2,17,{align:'center'});
+   pdf.setFillColor(255,255,255);pdf.rect(0,0,W,23,'F');
+   pdf.setTextColor(0,0,0);pdf.setFont('helvetica','bold');pdf.setFontSize(13);
+   pdf.text('LAPORAN OMZET KDMP TINGKAT KECAMATAN',W/2,13,{align:'center'});
    const top=27,bottom=8,blockH=(H-top-bottom)/Math.max(points.length,1);
    points.forEach((p,pi)=>{
     const y=top+pi*blockH;
@@ -145,18 +144,18 @@ function App(){
      pdf.text(item[1],W-right-2,yy+lineH*.68,{align:'right'});
     });
    });
-   pdf.setTextColor(100,100,100);pdf.setFont('helvetica','normal');pdf.setFontSize(5);
+   pdf.setTextColor(0,0,0);pdf.setFont('helvetica','normal');pdf.setFontSize(5);
    pdf.text('Halaman '+(gi+1)+' dari 3 | F4 Portrait',W-right,H-2,{align:'right'});
   }
   if(preview){const blobUrl=URL.createObjectURL(pdf.output('blob'));setPreviewUrl(old=>{if(old)URL.revokeObjectURL(old);return blobUrl;});}
-  else pdf.save('Laporan-Omzet-Kecamatan-'+(district||'KDMP')+'.pdf');
+  else pdf.save('Laporan-Omzet-Kecamatan-KDMP.pdf');
  };
  const point=points[active];
  return <div className="app"><aside className="sidebar"><div className="brand"><div className="brandIcon">KD</div><div><b>KDMP TUKUM</b><small>PELAPORAN KECAMATAN</small></div></div><div className="sideLabel">MENU UTAMA</div><div className="nav active"><ClipboardList size={18}/> Input Laporan</div><div className="sideInfo"><span className="dot"/>{saved?'Tersimpan otomatis':'Penyimpanan perlu perhatian'}</div><div className="sideBottom">Laporan Omzet<br/><b>Versi 1.0.1</b></div></aside>
  <main className="main"><header><div><div className="eyebrow">SISTEM PELAPORAN KDMP</div><h1>Laporan Omzet Kecamatan</h1><p>Pilih titik KDMP, isi tanggal, lalu catat omzet tunai dan non tunai.</p></div><div className="headerActions"><button className="secondary" onClick={()=>exportPDF(true)}><ClipboardList size={17}/> Tinjau PDF</button><button className="primary" onClick={()=>exportPDF()}><FileDown size={17}/> Unduh PDF F4 Portrait</button></div></header>
  {notice&&<div className="notice"><AlertTriangle size={16}/><span>{notice}</span><button onClick={()=>setNotice('')} aria-label="Tutup">×</button></div>}
  <section className="summary"><div className="sumCard"><div className="sumIcon"><MapPin/></div><div><small>DAFTAR TITIK KDMP</small><strong>{points.length} <em>titik</em></strong></div></div><div className="sumCard"><div className="sumIcon"><Landmark/></div><div><small>TOTAL TRANSFER / QRIS</small><strong>{money(totals.transfer)}</strong></div></div><div className="sumCard"><div className="sumIcon"><Wallet/></div><div><small>TOTAL OMZET TUNAI</small><strong>{money(totals.cash)}</strong></div></div></section>
- <section className="panel meta"><div className="sectionTitle"><div><span className="step">01</span><div><h2>Identitas laporan</h2><p>Tentukan wilayah kecamatan. Isi hari dan tanggal secara manual pada kolom Hari/Tanggal.</p></div></div></div><div className="metaFields"><label>KECAMATAN<input value={district} onChange={e=>setDistrict(e.target.value)} placeholder="Nama kecamatan"/></label></div><div className="dateGrid">{days.map((d,i)=><label key={d}>HARI / TANGGAL {i+1}<input type="text" value={dayDates[d]} onChange={e=>setDayDates(old=>({...old,[d]:e.target.value}))} placeholder="Contoh: Senin, 29 Desember 2026"/></label>)}</div></section>
+ <section className="panel datePanel"><div className="sectionTitle"><div><span className="step">01</span><div><h2>Hari / Tanggal</h2><p>Isi hari dan tanggal secara manual untuk setiap kolom laporan.</p></div></div></div><div className="dateGrid">{days.map((d,i)=><label key={d}>HARI / TANGGAL {i+1}<input type="text" value={dayDates[d]} onChange={e=>setDayDates(old=>({...old,[d]:e.target.value}))} placeholder="Contoh: Senin, 29 Desember 2026"/></label>)}</div></section>
  <section className="panel"><div className="sectionTitle"><div><span className="step">02</span><div><h2>Daftar titik KDMP desa</h2><p>Pilih salah satu titik KDMP yang akan diisi.</p></div></div></div>
  <div className="workspace"><div className="pointList">{points.map((p,i)=><button key={p.id} className={'pointTab '+(active===i?'selected':'')} onClick={()=>setActive(i)}><span className="pointNum">{String(i+1).padStart(2,'0')}</span><span>{p.name}</span><ChevronDown size={14}/></button>)}</div>
  {point&&<div className="pointEditor"><div className="pointHead"><div><small>SEDANG DIEDIT</small><h3>{point.name}</h3></div></div>
