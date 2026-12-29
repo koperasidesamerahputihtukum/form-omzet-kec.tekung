@@ -9,6 +9,7 @@ Aplikasi input laporan omzet mingguan tingkat kecamatan untuk banyak titik KDMP 
 - Status belum operasional.
 - Penyimpanan otomatis pada browser (localStorage).
 - Ekspor PDF ukuran F4 landscape, 3 halaman: Senin+Selasa, Rabu+Kamis, Jumat+Sabtu+Minggu.
+- Progressive Web App (PWA): dapat dipasang di perangkat dan membuka kerangka aplikasi saat offline setelah kunjungan online pertama.
 
 ## Menjalankan lokal
 ```bash
@@ -21,4 +22,8 @@ npm run dev
 npm run build
 ```
 
-Catatan: versi awal menyimpan data di browser/perangkat yang digunakan. Sinkronisasi antarperangkat dan akun pengguna dapat ditambahkan pada tahap berikutnya.
+## Instalasi PWA
+Buka website melalui HTTPS. Pada Android gunakan menu browser **Tambahkan ke layar utama / Install app**. Pada desktop gunakan ikon instalasi di bilah alamat browser jika tersedia.
+
+## Penyimpanan data
+Versi saat ini menyimpan data di browser/perangkat yang digunakan. PWA offline tidak berarti data otomatis tersinkronisasi. Database bersama lintas perangkat akan disiapkan menggunakan Cloudflare D1 dan Pages Functions setelah kebijakan akses petugas ditentukan.
