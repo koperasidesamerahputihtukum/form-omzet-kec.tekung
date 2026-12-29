@@ -39,6 +39,7 @@ function App(){
  const [active,setActive]=useState(0);
  const [saved,setSaved]=useState(true);
  const [notice,setNotice]=useState('');
+ const [previewUrl,setPreviewUrl]=useState('');
  useEffect(()=>{const raw=localStorage.getItem(STORE);if(raw){try{const x=JSON.parse(raw);setDistrict(x.district||'Tekung');setDayDates({...{senin:'',selasa:'',rabu:'',kamis:'',jumat:'',sabtu:'',minggu:''},...(x.dayDates||{})});setPoints(x.points?.length?x.points.map((p:Point)=>({...p,days:Object.fromEntries(days.map(d=>[d,{...emptyEntry(),...p.days?.[d]}])) as Record<DayKey,Entry>})):[newPoint('')]);}catch{setNotice('Data tersimpan sebelumnya tidak dapat dibaca.')}}},[]);
  useEffect(()=>{
   try{localStorage.setItem(STORE,JSON.stringify({district,dayDates,points}));setSaved(true);}
@@ -54,7 +55,7 @@ function App(){
  };
  const addPoint=()=>{setPoints(p=>[...p,newPoint('')]);setActive(points.length)};
  const removePoint=(id:string)=>{if(points.length===1)return;const next=points.filter(p=>p.id!==id);setPoints(next);setActive(Math.max(0,Math.min(active,next.length-1)))};
- const exportPDF=()=>{
+ const exportPDF=(preview=false)=>{
   const pdf=new jsPDF({orientation:'portrait',unit:'mm',format:[215,330],compress:true});
   const W=215,H=330,left=7,right=7,usableW=W-left-right;
   const fmt=(n:number)=>money(n).replace(/\\s/g,' ');
@@ -148,11 +149,12 @@ function App(){
    pdf.setTextColor(100,100,100);pdf.setFont('helvetica','normal');pdf.setFontSize(5);
    pdf.text('Halaman '+(gi+1)+' dari 3 | F4 Portrait',W-right,H-2,{align:'right'});
   }
-  pdf.save('Laporan-Omzet-Kecamatan-'+(district||'KDMP')+'.pdf');
+  if(preview){const blobUrl=URL.createObjectURL(pdf.output('blob'));setPreviewUrl(old=>{if(old)URL.revokeObjectURL(old);return blobUrl;});}
+  else pdf.save('Laporan-Omzet-Kecamatan-'+(district||'KDMP')+'.pdf');
  };
  const point=points[active];
  return <div className="app"><aside className="sidebar"><div className="brand"><div className="brandIcon">KD</div><div><b>KDMP TUKUM</b><small>PELAPORAN KECAMATAN</small></div></div><div className="sideLabel">MENU UTAMA</div><div className="nav active"><ClipboardList size={18}/> Input Laporan</div><div className="sideInfo"><span className="dot"/>{saved?'Tersimpan otomatis':'Penyimpanan perlu perhatian'}</div><div className="sideBottom">Laporan Omzet<br/><b>Versi 1.0.1</b></div></aside>
- <main className="main"><header><div><div className="eyebrow">SISTEM PELAPORAN KDMP</div><h1>Laporan Omzet Kecamatan</h1><p>Input bukti dan nominal omzet seluruh titik KDMP desa dalam satu laporan.</p></div><button className="primary" onClick={exportPDF}><FileDown size={17}/> Unduh PDF F4 Portrait</button></header>
+ <main className="main"><header><div><div className="eyebrow">SISTEM PELAPORAN KDMP</div><h1>Laporan Omzet Kecamatan</h1><p>Input bukti dan nominal omzet seluruh titik KDMP desa dalam satu laporan.</p></div><div className="headerActions"><button className="secondary" onClick={()=>exportPDF(true)}><ClipboardList size={17}/> Tinjau PDF</button><button className="primary" onClick={()=>exportPDF()}><FileDown size={17}/> Unduh PDF F4 Portrait</button></div></header>
  {notice&&<div className="notice"><AlertTriangle size={16}/><span>{notice}</span><button onClick={()=>setNotice('')} aria-label="Tutup">×</button></div>}
  <section className="summary"><div className="sumCard"><div className="sumIcon"><MapPin/></div><div><small>JUMLAH TITIK KDMP</small><strong>{points.length} <em>titik</em></strong></div></div><div className="sumCard"><div className="sumIcon"><Landmark/></div><div><small>TOTAL TRANSFER / QRIS</small><strong>{money(totals.transfer)}</strong></div></div><div className="sumCard"><div className="sumIcon"><Wallet/></div><div><small>TOTAL OMZET TUNAI</small><strong>{money(totals.cash)}</strong></div></div></section>
  <section className="panel meta"><div className="sectionTitle"><div><span className="step">01</span><div><h2>Identitas laporan</h2><p>Tentukan wilayah kecamatan. Tanggal diisi pada masing-masing hari.</p></div></div></div><div className="metaFields"><label>KECAMATAN<input value={district} onChange={e=>setDistrict(e.target.value)} placeholder="Nama kecamatan"/></label></div><div className="dateGrid">{days.map(d=><label key={d}>{d.toUpperCase()}<input type="date" value={dayDates[d]} onChange={e=>setDayDates(old=>({...old,[d]:e.target.value}))}/></label>)}</div></section>
@@ -165,7 +167,8 @@ function App(){
  <div className="amountGrid"><label>TRANSFER / QRIS (Rp)<input type="number" min="0" value={e.transfer||''} onChange={ev=>patchEntry(point.id,d,{transfer:Math.max(0,Number(ev.target.value))})} placeholder="0" disabled={e.status==='belum'}/></label><label>OMZET TUNAI (Rp)<input type="number" min="0" value={e.cash||''} onChange={ev=>patchEntry(point.id,d,{cash:Math.max(0,Number(ev.target.value))})} placeholder="0" disabled={e.status==='belum'}/></label></div>
  <div className="uploadGrid"><label className="uploadBox"><input type="file" accept="image/*" onChange={ev=>upload(point.id,d,'transferPhoto',ev.target.files?.[0])}/><ImagePlus size={17}/><span>{e.transferPhoto?'Bukti transfer terunggah':'Foto bukti transfer'}</span></label><label className="uploadBox"><input type="file" accept="image/*" onChange={ev=>upload(point.id,d,'receiptPhoto',ev.target.files?.[0])}/><Camera size={17}/><span>{e.receiptPhoto?'Foto struk terunggah':'Foto struk close shift'}</span></label></div>
  <div className="dayTotal">Total hari ini <b>{money(e.status==='ops'?e.transfer+e.cash:0)}</b></div></div>})}</div></div>}</div></section>
- <footer><span><CheckCircle2 size={15}/> Data tersimpan otomatis di perangkat ini</span><button className="primary" onClick={exportPDF}><FileDown size={17}/> Generate laporan PDF F4 Portrait</button></footer>
+ <footer><span><CheckCircle2 size={15}/> Data tersimpan otomatis di perangkat ini</span><div className="headerActions"><button className="secondary" onClick={()=>exportPDF(true)}><ClipboardList size={17}/> Tinjau laporan</button><button className="primary" onClick={()=>exportPDF()}><FileDown size={17}/> Unduh PDF F4 Portrait</button></div></footer>
+ {previewUrl&&<div className="previewOverlay" role="dialog" aria-modal="true" aria-label="Tinjau laporan PDF"><div className="previewPanel"><div className="previewTop"><div><b>Tinjau Laporan Omzet</b><small>Pratinjau PDF F4 · 3 halaman</small></div><div className="headerActions"><button className="primary" onClick={()=>exportPDF()}><FileDown size={16}/> Unduh PDF</button><button className="iconButton" onClick={()=>{URL.revokeObjectURL(previewUrl);setPreviewUrl('')}} aria-label="Tutup tinjauan">✕</button></div></div><iframe title="Pratinjau laporan omzet" src={previewUrl}/></div></div>}
  </main></div>
 }
 export default App;
