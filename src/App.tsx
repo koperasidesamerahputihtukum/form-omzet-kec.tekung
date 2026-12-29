@@ -103,8 +103,8 @@ function App(){
     pdf.rect(left,tableY+headH,labelW,row1H);
     pdf.rect(left,tableY+headH+row1H,labelW,row2H);
     pdf.setFont('helvetica','bold');pdf.setFontSize(Math.min(7,Math.max(4,blockH*.07)));
-    pdf.text(['BUKTI','TRANSFER','OMZET','TUNAI'],left+2,tableY+headH+Math.max(3,row1H*.18));
-    pdf.text(['STRUK CLOSE','SHIFT'],left+2,tableY+headH+row1H+Math.max(3,row2H*.22));
+    pdf.text(['NON TUNAI','(QRIS /','TRANSFER)'],left+2,tableY+headH+Math.max(3,row1H*.18));
+    pdf.text('TUNAI',left+2,tableY+headH+row1H+Math.max(3,row2H*.22));
     group.forEach((d,di)=>{
      const x=left+labelW+di*dayW,e=p.days[d];
      const cellY=tableY+headH;
