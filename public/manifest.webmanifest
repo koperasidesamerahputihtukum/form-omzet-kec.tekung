@@ -1,0 +1,16 @@
+{
+  "id": "/",
+  "name": "Form Omzet KDMP Kecamatan",
+  "short_name": "Omzet KDMP",
+  "description": "Pelaporan omzet mingguan seluruh titik KDMP tingkat kecamatan.",
+  "lang": "id",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f4f7f5",
+  "theme_color": "#123d32",
+  "icons": [
+    { "src": "/icons/kdmp.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
