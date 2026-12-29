@@ -56,49 +56,97 @@ function App(){
  const removePoint=(id:string)=>{if(points.length===1)return;const next=points.filter(p=>p.id!==id);setPoints(next);setActive(Math.max(0,Math.min(active,next.length-1)))};
  const exportPDF=()=>{
   const pdf=new jsPDF({orientation:'portrait',unit:'mm',format:[215,330],compress:true});
-  const W=215,H=330,left=7,right=7,footerY=H-17;
+  const W=215,H=330,left=7,right=7,usableW=W-left-right;
+  const fmt=(n:number)=>money(n).replace(/\\s/g,' ');
+  const drawImageFit=(data:string,x:number,y:number,w:number,h:number)=>{
+   try{
+    const prop=pdf.getImageProperties(data);
+    const scale=Math.min(w/prop.width,h/prop.height);
+    const iw=prop.width*scale,ih=prop.height*scale;
+    pdf.addImage(data,'JPEG',x+(w-iw)/2,y+(h-ih)/2,iw,ih,undefined,'FAST');
+   }catch{}
+  };
   for(let gi=0;gi<3;gi++){
    if(gi)pdf.addPage([215,330],'portrait');
-   pdf.setFillColor(18,61,50);pdf.rect(0,0,W,25,'F');
-   pdf.setTextColor(255,255,255);pdf.setFont('helvetica','bold');pdf.setFontSize(15);
-   pdf.text('LAPORAN OMZET KDMP TINGKAT KECAMATAN',10,10);
-   pdf.setFontSize(10);pdf.text('KECAMATAN '+(district||'________________').toUpperCase(),10,18);
-   const group=groups[gi],top=30,cols=group.length,colW=(W-left-right)/cols;
-   group.forEach((d,di)=>{const x=left+di*colW;pdf.setFillColor(232,241,237);pdf.rect(x,top,colW-1,9,'F');pdf.setTextColor(18,61,50);pdf.setFontSize(9);pdf.setFont('helvetica','bold');pdf.text(d.toUpperCase()+'  '+(dayDates[d]||'__/__/____'),x+2,top+6.2)});
-   const headerY=top+12,available=Math.max(8,footerY-headerY-3),rowH=available/Math.max(points.length,1);
-   // Semua titik dirender; tinggi baris menyesuaikan jumlah titik, tanpa melewati batas halaman.
+   const group=groups[gi];
+   pdf.setFillColor(18,61,50);pdf.rect(0,0,W,23,'F');
+   pdf.setTextColor(255,255,255);pdf.setFont('helvetica','bold');pdf.setFontSize(13);
+   pdf.text('LAPORAN OMZET KDMP TINGKAT KECAMATAN',W/2,9,{align:'center'});
+   pdf.setFontSize(10);pdf.text('KECAMATAN '+(district||'________________').toUpperCase(),W/2,17,{align:'center'});
+   const top=27,bottom=8,blockH=(H-top-bottom)/Math.max(points.length,1);
    points.forEach((p,pi)=>{
-    const y=headerY+pi*rowH;
-    pdf.setDrawColor(205,216,210);pdf.setFillColor(pi%2?248:255,pi%2?251:255,pi%2?249:255);pdf.rect(left,y,W-left-right,rowH,'FD');
-    const compact=rowH<12, titleSize=compact?5.2:Math.min(8,rowH<18?6:8);
-    pdf.setTextColor(30,45,38);pdf.setFont('helvetica','bold');pdf.setFontSize(titleSize);
-    const name=(pi+1)+'. '+(p.name||'NAMA TITIK KDMP BELUM DIISI').toUpperCase();
-    pdf.text(pdf.splitTextToSize(name,Math.max(25,cols===3?35:70)).slice(0,2),left+2,y+Math.min(4.5,rowH*.45));
+    const y=top+pi*blockH;
+    const titleH=Math.min(7,Math.max(4,blockH*.09));
+    const headH=Math.min(8,Math.max(5,blockH*.10));
+    const recapH=Math.min(18,Math.max(9,blockH*.22));
+    const tableY=y+titleH;
+    const bodyH=Math.max(8,blockH-titleH-headH-recapH);
+    const labelW=31;
+    const dayW=(usableW-labelW)/group.length;
+    const row1H=bodyH*.56,row2H=bodyH-row1H;
+    pdf.setDrawColor(40,40,40);pdf.setLineWidth(.25);
+    pdf.setFillColor(238,145,69);pdf.rect(left,y,usableW,titleH,'FD');
+    pdf.setTextColor(25,25,25);pdf.setFont('helvetica','bold');pdf.setFontSize(Math.min(8,Math.max(5,blockH*.075)));
+    pdf.text((p.name||('TITIK KDMP '+(pi+1))).toUpperCase(),W/2,y+titleH*.68,{align:'center'});
+    pdf.setFillColor(248,222,201);pdf.rect(left,tableY,labelW,headH,'FD');
+    pdf.setFillColor(248,222,201);pdf.rect(left+labelW,tableY,usableW-labelW,headH,'FD');
+    pdf.setTextColor(25,25,25);pdf.setFont('helvetica','bold');pdf.setFontSize(Math.min(7,Math.max(4,headH*.72)));
+    pdf.text('KETERANGAN',left+1.5,tableY+headH*.68);
+    pdf.text('TANGGAL',left+labelW+(usableW-labelW)/2,tableY+headH*.34,{align:'center'});
     group.forEach((d,di)=>{
-     const x=left+di*colW,e=p.days[d],pad=2;
-     const textSize=compact?4.5:rowH<18?5.3:6.3;
-     pdf.setFont('helvetica','normal');pdf.setFontSize(textSize);pdf.setTextColor(45,60,51);
-     const base=y+(compact?2.8:6.5);
-     const lineGap=compact?2.2:3.2;
-     pdf.text('Transfer '+money(e.status==='ops'?e.transfer:0),x+pad,base);
-     if(rowH>=7)pdf.text('Tunai '+money(e.status==='ops'?e.cash:0),x+pad,base+lineGap);
-     if(rowH>=10)pdf.text('Total '+money(e.status==='ops'?e.transfer+e.cash:0),x+pad,base+lineGap*2);
-     if(rowH>=13){pdf.setFont('helvetica','bold');pdf.text(e.status==='belum'?'BELUM OPS':'OPERASIONAL',x+pad,base+lineGap*3);}
-     // Bukti tetap disertakan sebagai thumbnail bila ruang baris mencukupi.
-     if(rowH>=17){
-      const imgY=y+rowH-6.5,imgW=Math.min(12,(colW-7)/2),imgH=5.5;
-      if(e.transferPhoto)try{pdf.addImage(e.transferPhoto,'JPEG',x+pad,imgY,imgW,imgH,undefined,'FAST');}catch{}
-      if(e.receiptPhoto)try{pdf.addImage(e.receiptPhoto,'JPEG',x+pad+imgW+1,imgY,imgW,imgH,undefined,'FAST');}catch{}
-     }else if(rowH>=14&&(e.transferPhoto||e.receiptPhoto)){
-      pdf.setFontSize(4.5);pdf.text('Bukti foto tersedia',x+pad,y+rowH-1.5);
+     const x=left+labelW+di*dayW;
+     pdf.setDrawColor(40,40,40);pdf.line(x,tableY,x,tableY+headH+bodyH);
+     pdf.setFontSize(Math.min(6.5,Math.max(3.8,headH*.65)));
+     const dateText=dayDates[d]?new Date(dayDates[d]+'T00:00:00').toLocaleDateString('id-ID',{day:'2-digit',month:'short',year:'numeric'}):'TANGGAL BELUM DIISI';
+     pdf.text(d.toUpperCase()+', '+dateText.toUpperCase(),x+dayW/2,tableY+headH*.76,{align:'center',maxWidth:dayW-1});
+    });
+    pdf.setDrawColor(40,40,40);pdf.line(left,tableY+headH, W-right,tableY+headH);
+    pdf.rect(left,tableY+headH,labelW,row1H);
+    pdf.rect(left,tableY+headH+row1H,labelW,row2H);
+    pdf.setFont('helvetica','bold');pdf.setFontSize(Math.min(7,Math.max(4,blockH*.07)));
+    pdf.text(['BUKTI','TRANSFER','OMZET','TUNAI'],left+2,tableY+headH+Math.max(3,row1H*.18));
+    pdf.text(['STRUK CLOSE','SHIFT'],left+2,tableY+headH+row1H+Math.max(3,row2H*.22));
+    group.forEach((d,di)=>{
+     const x=left+labelW+di*dayW,e=p.days[d];
+     const cellY=tableY+headH;
+     const pad=1.5,captionSize=Math.min(6,Math.max(3.5,blockH*.055));
+     pdf.setFont('helvetica','bold');pdf.setFontSize(captionSize);pdf.setTextColor(35,35,35);
+     if(e.status==='belum'){
+      pdf.text('BELUM OPS',x+pad,cellY+Math.max(4,row1H*.18));
+      pdf.text('BELUM OPS',x+pad,cellY+row1H+Math.max(4,row2H*.18));
+     }else{
+      const photoGap=3;
+      const photoH=Math.max(0,row1H-photoGap-4);
+      if(e.transferPhoto)drawImageFit(e.transferPhoto,x+pad,cellY+1,dayW-pad*2,photoH);
+      else pdf.text('BUKTI FOTO BELUM ADA',x+pad,cellY+Math.max(4,row1H*.2),{maxWidth:dayW-3});
+      pdf.setFont('helvetica','normal');pdf.setFontSize(captionSize);
+      pdf.text('QRIS / TRANSFER: '+fmt(e.transfer),x+pad,cellY+row1H-1.2,{maxWidth:dayW-3});
+      const y2=cellY+row1H;
+      const photoH2=Math.max(0,row2H-photoGap-4);
+      if(e.receiptPhoto)drawImageFit(e.receiptPhoto,x+pad,y2+1,dayW-pad*2,photoH2);
+      else pdf.text('STRUK BELUM ADA',x+pad,y2+Math.max(4,row2H*.2),{maxWidth:dayW-3});
+      pdf.text('OMZET TUNAI: '+fmt(e.cash),x+pad,y2+row2H-1.2,{maxWidth:dayW-3});
      }
+     pdf.setDrawColor(40,40,40);pdf.rect(x,cellY,dayW,bodyH);
+    });
+    const recapY=tableY+headH+bodyH;
+    const sum=group.reduce((a,d)=>{const e=p.days[d];if(e.status==='ops'){a.transfer+=e.transfer||0;a.cash+=e.cash||0;}return a;},{transfer:0,cash:0});
+    const lineH=recapH/3;
+    pdf.setFont('helvetica','bold');pdf.setFontSize(Math.min(7,Math.max(4,blockH*.065)));pdf.setTextColor(25,25,25);
+    [
+     ['Total Omzet Tunai:',fmt(sum.cash)],
+     ['Total Omzet QRIS:',fmt(sum.transfer)],
+     ['Total Omzet Keseluruhan:',fmt(sum.cash+sum.transfer)]
+    ].forEach((item,i)=>{
+     const yy=recapY+i*lineH;
+     pdf.setFillColor(i===2?238:255,i===2?245:255,i===2?240:255);
+     pdf.rect(left,yy,usableW,lineH,'FD');
+     pdf.text(item[0],left+2,yy+lineH*.68);
+     pdf.text(item[1],W-right-2,yy+lineH*.68,{align:'right'});
     });
    });
-   const sumY=H-14;let t=0,c=0;
-   points.forEach(p=>group.forEach(d=>{if(p.days[d].status==='ops'){t+=p.days[d].transfer;c+=p.days[d].cash}}));
-   pdf.setFillColor(18,61,50);pdf.rect(left,sumY,W-left-right,10,'F');pdf.setTextColor(255,255,255);pdf.setFont('helvetica','bold');pdf.setFontSize(8);
-   pdf.text('REKAP '+group.map(x=>x.toUpperCase()).join(' + ')+'   TRANSFER: '+money(t)+'   TUNAI: '+money(c)+'   TOTAL: '+money(t+c),left+3,sumY+6.5);
-   pdf.setTextColor(90,105,96);pdf.setFontSize(5);pdf.setFont('helvetica','normal');pdf.text('Halaman '+(gi+1)+' dari 3  |  F4 Portrait',W-right, H-1,{align:'right'});
+   pdf.setTextColor(100,100,100);pdf.setFont('helvetica','normal');pdf.setFontSize(5);
+   pdf.text('Halaman '+(gi+1)+' dari 3 | F4 Portrait',W-right,H-2,{align:'right'});
   }
   pdf.save('Laporan-Omzet-Kecamatan-'+(district||'KDMP')+'.pdf');
  };
