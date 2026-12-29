@@ -38,6 +38,7 @@ function App(){
  const [points,setPoints]=useState<Point[]>(FIXED_POINTS.map(name=>newPoint(name)));
  const [dayDates,setDayDates]=useState<Record<DayKey,string>>({senin:'',selasa:'',rabu:'',kamis:'',jumat:'',sabtu:'',minggu:''});
  const [active,setActive]=useState(0);
+ const [selectedPointIds,setSelectedPointIds]=useState<string[]>([]);
  const [activeGroup,setActiveGroup]=useState(0);
  const [saved,setSaved]=useState(true);
  const [notice,setNotice]=useState('');
@@ -56,6 +57,8 @@ function App(){
   catch{setNotice('Foto gagal diproses. Coba gunakan file gambar lain.');}
  };
   const exportPDF=(preview=false)=>{
+  const chosenPoints=points.filter(p=>selectedPointIds.includes(p.id));
+  if(!chosenPoints.length){setNotice('Centang minimal satu titik KDKMP yang ingin dibuat PDF.');return;}
   const pdf=new jsPDF({orientation:'portrait',unit:'mm',format:[215,330],compress:true});
   const W=215,H=330,left=7,right=7,usableW=W-left-right;
   const fmt=(n:number)=>money(n).replace(/\\s/g,' ');
@@ -68,14 +71,14 @@ function App(){
    }catch{}
   };
   const gi=activeGroup;
-  {
+  chosenPoints.forEach((p,pi)=>{
+   if(pi)pdf.addPage([215,330],'portrait');
    const group=groups[gi];
    pdf.setFillColor(255,255,255);pdf.rect(0,0,W,23,'F');
    pdf.setTextColor(0,0,0);pdf.setFont('helvetica','bold');pdf.setFontSize(13);
    pdf.text('LAPORAN OMZET KDMP TINGKAT KECAMATAN',W/2,13,{align:'center'});
    const top=27,bottom=8,blockH=H-top-bottom;
-   const p=points[active];
-   if(p){
+   {
     const y=top;
     const titleH=6;
     const headH=7;
@@ -134,17 +137,17 @@ function App(){
      pdf.text(item[1],W-right-2,yy+lineH*.68,{align:'right'});
     });
    }
-  }
+  });
   if(preview){const blobUrl=URL.createObjectURL(pdf.output('blob'));setPreviewUrl(old=>{if(old)URL.revokeObjectURL(old);return blobUrl;});}
   else pdf.save('Laporan-Omzet-Kecamatan-KDMP.pdf');
  };
  const point=points[active];
  return <div className="app"><aside className="sidebar"><div className="brand"><div className="brandIcon">KD</div><div><b>KDMP TUKUM</b><small>PELAPORAN KECAMATAN</small></div></div><div className="sideLabel">MENU UTAMA</div><div className="nav active"><ClipboardList size={18}/> Input Laporan</div><div className="sideInfo"><span className="dot"/>{saved?'Tersimpan otomatis':'Penyimpanan perlu perhatian'}</div><div className="sideBottom">Laporan Omzet<br/><b>Versi 1.0.1</b></div></aside>
- <main className="main"><header><div><div className="eyebrow">SISTEM PELAPORAN KDMP</div><h1>Laporan Omzet Kecamatan</h1><p>Pilih titik KDMP, isi tanggal, lalu catat omzet tunai dan non tunai.</p></div><div className="headerActions"><button className="secondary" onClick={()=>exportPDF(true)}><ClipboardList size={17}/> Tinjau PDF</button><button className="primary" onClick={()=>exportPDF()}><FileDown size={17}/> Unduh PDF F4 Portrait</button></div></header>
+ <main className="main"><header><div><div className="eyebrow">SISTEM PELAPORAN KDMP</div><h1>Laporan Omzet Kecamatan</h1><p>Pilih titik KDMP, isi tanggal, lalu catat omzet tunai dan non tunai.</p></div><div className="headerActions"><button className="secondary" onClick={()=>exportPDF(true)}><ClipboardList size={17}/> Tinjau PDF ({selectedPointIds.length})</button><button className="primary" onClick={()=>exportPDF()}><FileDown size={17}/> Unduh PDF F4 Portrait ({selectedPointIds.length})</button></div></header>
  {notice&&<div className="notice"><AlertTriangle size={16}/><span>{notice}</span><button onClick={()=>setNotice('')} aria-label="Tutup">×</button></div>}
  <section className="panel datePanel"><div className="sectionTitle"><div><span className="step">01</span><div><h2>Hari / Tanggal</h2><p>Isi hari dan tanggal secara manual untuk setiap kolom laporan.</p></div></div></div><div className="groupTabs">{groups.map((group,i)=><button type="button" className={activeGroup===i?"groupTab selected":"groupTab"} onClick={()=>setActiveGroup(i)}>{group.map(d=>d.toUpperCase()).join(" / ")}</button>)}</div><div className="dateGrid">{groups[activeGroup].map(d=><label key={d}>HARI / TANGGAL<input type="text" value={dayDates[d]} onChange={e=>setDayDates(old=>({...old,[d]:e.target.value}))} placeholder="Contoh: Senin, 29 Desember 2026"/></label>)}</div></section>
- <section className="panel"><div className="sectionTitle"><div><span className="step">02</span><div><h2>Daftar titik KDMP desa</h2><p>Pilih salah satu titik KDMP yang akan diisi.</p></div></div></div>
- <div className="workspace"><div className="pointList">{points.map((p,i)=><button key={p.id} className={'pointTab '+(active===i?'selected':'')} onClick={()=>setActive(i)}><span className="pointNum">{String(i+1).padStart(2,'0')}</span><span>{p.name}</span><ChevronDown size={14}/></button>)}</div>
+ <section className="panel"><div className="sectionTitle"><div><span className="step">02</span><div><h2>Daftar titik KDMP desa</h2><p>Pilih titik untuk diisi, lalu centang titik yang ingin digabung dalam PDF.</p></div></div></div>
+ <div className="workspace"><div className="pointList">{points.map((p,i)=><div className="pointSelectRow" key={p.id}><button type="button" className={'pointTab '+(active===i?'selected':'')} onClick={()=>setActive(i)}><span className="pointNum">{String(i+1).padStart(2,'0')}</span><span>{p.name}</span><ChevronDown size={14}/></button><label className="generateCheck"><input type="checkbox" checked={selectedPointIds.includes(p.id)} onChange={ev=>setSelectedPointIds(old=>ev.target.checked?[...old,p.id]:old.filter(id=>id!==p.id))}/> PDF</label></div>)}</div>
  {point&&<div className="pointEditor"><div className="pointHead"><div><small>SEDANG DIEDIT</small><h3>{point.name}</h3></div></div>
  
  <div className="dayForms">{groups[activeGroup].map(d=>{const e=point.days[d];return <div className="dayCard" key={d}><div className="dayTitle"><b>{(dayDates[d]||d).toUpperCase()}</b><label className="switchLabel"><input type="checkbox" checked={e.status==='belum'} onChange={ev=>patchEntry(point.id,d,{status:ev.target.checked?'belum':'ops',...(ev.target.checked?{transfer:0,cash:0}:{})})}/> Tidak ada transaksi</label></div>
@@ -152,7 +155,7 @@ function App(){
  <div className="uploadGrid"><label className="uploadBox"><input type="file" accept="image/*" disabled={e.status==='belum'} onChange={ev=>upload(point.id,d,'transferPhoto',ev.target.files?.[0])}/><ImagePlus size={17}/><span>{e.transferPhoto?'Bukti transfer terunggah':'Bukti Transfer Setoran'}</span></label><label className="uploadBox"><input type="file" accept="image/*" disabled={e.status==='belum'} onChange={ev=>upload(point.id,d,'receiptPhoto',ev.target.files?.[0])}/><Camera size={17}/><span>{e.receiptPhoto?'Bukti close shift terunggah':'Bukti Close Shift'}</span></label></div>
  <div className="dayTotal">Total hari ini <b>{money(e.status==='ops'?e.transfer+e.cash:0)}</b></div></div>})}</div></div>}</div></section>
  <footer><span><CheckCircle2 size={15}/> Data tersimpan otomatis di perangkat ini</span><div className="headerActions"><button className="secondary" onClick={()=>exportPDF(true)}><ClipboardList size={17}/> Tinjau laporan</button><button className="primary" onClick={()=>exportPDF()}><FileDown size={17}/> Unduh PDF F4 Portrait</button></div></footer>
- {previewUrl&&<div className="previewOverlay" role="dialog" aria-modal="true" aria-label="Tinjau laporan PDF"><div className="previewPanel"><div className="previewTop"><div><b>Tinjau Laporan Omzet</b><small>Pratinjau PDF F4 · 1 halaman</small></div><div className="headerActions"><button className="primary" onClick={()=>exportPDF()}><FileDown size={16}/> Unduh PDF</button><button className="iconButton" onClick={()=>{URL.revokeObjectURL(previewUrl);setPreviewUrl('')}} aria-label="Tutup tinjauan">✕</button></div></div><iframe title="Pratinjau laporan omzet" src={previewUrl}/></div></div>}
+ {previewUrl&&<div className="previewOverlay" role="dialog" aria-modal="true" aria-label="Tinjau laporan PDF"><div className="previewPanel"><div className="previewTop"><div><b>Tinjau Laporan Omzet</b><small>Pratinjau PDF F4 · {selectedPointIds.length} halaman</small></div><div className="headerActions"><button className="primary" onClick={()=>exportPDF()}><FileDown size={16}/> Unduh PDF</button><button className="iconButton" onClick={()=>{URL.revokeObjectURL(previewUrl);setPreviewUrl('')}} aria-label="Tutup tinjauan">✕</button></div></div><iframe title="Pratinjau laporan omzet" src={previewUrl}/></div></div>}
  </main></div>
 }
 export default App;
