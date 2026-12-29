@@ -75,63 +75,51 @@ function App(){
    const top=27,bottom=8,blockH=(H-top-bottom)/Math.max(points.length,1);
    points.forEach((p,pi)=>{
     const y=top+pi*blockH;
-    const titleH=Math.min(7,Math.max(4,blockH*.09));
-    const headH=Math.min(8,Math.max(5,blockH*.10));
-    const recapH=Math.min(18,Math.max(9,blockH*.22));
+    const titleH=6;
+    const recapH=14;
     const tableY=y+titleH;
-    const bodyH=Math.max(8,blockH-titleH-headH-recapH);
-    const labelW=31;
-    const dayW=(usableW-labelW)/group.length;
-    const row1H=bodyH*.56,row2H=bodyH-row1H;
-    pdf.setDrawColor(40,40,40);pdf.setLineWidth(.25);
+    const tableH=blockH-titleH-recapH;
+    const headH=7;
+    const colW=usableW/2;
+    const contentH=tableH-headH;
+    const dayH=contentH/group.length;
+    pdf.setDrawColor(35,35,35);pdf.setLineWidth(.25);
     pdf.setFillColor(235,235,235);pdf.rect(left,y,usableW,titleH,'FD');
-    pdf.setTextColor(25,25,25);pdf.setFont('helvetica','bold');pdf.setFontSize(Math.min(8,Math.max(5,blockH*.075)));
-    pdf.text((p.name||('TITIK KDMP '+(pi+1))).toUpperCase(),W/2,y+titleH*.68,{align:'center'});
-    pdf.setFillColor(245,245,245);pdf.rect(left,tableY,labelW,headH,'FD');
-    pdf.setFillColor(245,245,245);pdf.rect(left+labelW,tableY,usableW-labelW,headH,'FD');
-    pdf.setTextColor(25,25,25);pdf.setFont('helvetica','bold');pdf.setFontSize(Math.min(7,Math.max(4,headH*.72)));
-    pdf.text('KETERANGAN',left+1.5,tableY+headH*.68);
-    pdf.text('TANGGAL',left+labelW+(usableW-labelW)/2,tableY+headH*.34,{align:'center'});
-    group.forEach((d,di)=>{
-     const x=left+labelW+di*dayW;
-     pdf.setDrawColor(40,40,40);pdf.line(x,tableY,x,tableY+headH+bodyH);
-     pdf.setFontSize(Math.min(6.5,Math.max(3.8,headH*.65)));
-     const dateText=dayDates[d]||'HARI / TANGGAL';
-     pdf.text(dateText.toUpperCase(),x+dayW/2,tableY+headH*.76,{align:'center',maxWidth:dayW-1});
+    pdf.setTextColor(0,0,0);pdf.setFont('helvetica','bold');pdf.setFontSize(8);
+    pdf.text((p.name||('TITIK KDMP '+(pi+1))).toUpperCase(),W/2,y+4.2,{align:'center'});
+    const headers=['BUKTI TRANSFER SETORAN','BUKTI CLOSE SHIFT'];
+    headers.forEach((label,ci)=>{
+     const x=left+ci*colW;
+     pdf.setFillColor(240,240,240);pdf.rect(x,tableY,colW,headH,'FD');
+     pdf.setFont('helvetica','bold');pdf.setFontSize(7);
+     pdf.text(label,x+colW/2,tableY+4.6,{align:'center'});
+     group.forEach((d,di)=>{
+      const e=p.days[d],cy=tableY+headH+di*dayH;
+      if(di>0)pdf.line(x,cy,x+colW,cy);
+      pdf.setFont('helvetica','bold');pdf.setFontSize(5.5);pdf.setTextColor(0,0,0);
+      const dateText=(dayDates[d]||d).toUpperCase();
+      const amount=ci===0?e.transfer:e.cash;
+      const photo=ci===0?e.transferPhoto:e.receiptPhoto;
+      const amountLabel=ci===0?'NON TUNAI':'TUNAI';
+      pdf.text(dateText,x+2,cy+3.2);
+      pdf.setFont('helvetica','normal');pdf.setFontSize(5);
+      pdf.text(amountLabel+': '+fmt(e.status==='ops'?(amount||0):0),x+2,cy+6.1);
+      const imgX=x+colW*.47,imgY=cy+1,imgW=colW*.50-2,imgH=Math.max(2,dayH-2);
+      if(e.status==='belum'||!photo){
+       pdf.setFont('helvetica','bold');pdf.setFontSize(5.5);
+       pdf.text('TIDAK ADA TRANSAKSI',imgX+imgW/2,cy+dayH/2+1,{align:'center',maxWidth:imgW});
+      }else{
+       drawImageFit(photo,imgX,imgY,imgW,imgH);
+      }
+      pdf.setDrawColor(70,70,70);
+      pdf.rect(x,cy,colW,dayH);
+     });
+     pdf.rect(x,tableY,colW,tableH);
     });
-    pdf.setDrawColor(40,40,40);pdf.line(left,tableY+headH, W-right,tableY+headH);
-    pdf.rect(left,tableY+headH,labelW,row1H);
-    pdf.rect(left,tableY+headH+row1H,labelW,row2H);
-    pdf.setFont('helvetica','bold');pdf.setFontSize(Math.min(7,Math.max(4,blockH*.07)));
-    pdf.text(['NON TUNAI','(QRIS /','TRANSFER)'],left+2,tableY+headH+Math.max(3,row1H*.18));
-    pdf.text('TUNAI',left+2,tableY+headH+row1H+Math.max(3,row2H*.22));
-    group.forEach((d,di)=>{
-     const x=left+labelW+di*dayW,e=p.days[d];
-     const cellY=tableY+headH;
-     const pad=1.5,captionSize=Math.min(6,Math.max(3.5,blockH*.055));
-     pdf.setFont('helvetica','bold');pdf.setFontSize(captionSize);pdf.setTextColor(35,35,35);
-     if(e.status==='belum'){
-      pdf.text('TIDAK ADA TRANSAKSI',x+pad,cellY+Math.max(4,row1H*.18),{maxWidth:dayW-3});
-      pdf.text('TIDAK ADA TRANSAKSI',x+pad,cellY+row1H+Math.max(4,row2H*.18),{maxWidth:dayW-3});
-     }else{
-      const photoGap=3;
-      const photoH=Math.max(0,row1H-photoGap-4);
-      if(e.transferPhoto)drawImageFit(e.transferPhoto,x+pad,cellY+1,dayW-pad*2,photoH);
-      else pdf.text('TIDAK ADA TRANSAKSI',x+pad,cellY+Math.max(4,row1H*.2),{maxWidth:dayW-3});
-      pdf.setFont('helvetica','normal');pdf.setFontSize(captionSize);
-      pdf.text('QRIS / TRANSFER: '+fmt(e.transfer),x+pad,cellY+row1H-1.2,{maxWidth:dayW-3});
-      const y2=cellY+row1H;
-      const photoH2=Math.max(0,row2H-photoGap-4);
-      if(e.receiptPhoto)drawImageFit(e.receiptPhoto,x+pad,y2+1,dayW-pad*2,photoH2);
-      else pdf.text('TIDAK ADA TRANSAKSI',x+pad,y2+Math.max(4,row2H*.2),{maxWidth:dayW-3});
-      pdf.text('OMZET TUNAI: '+fmt(e.cash),x+pad,y2+row2H-1.2,{maxWidth:dayW-3});
-     }
-     pdf.setDrawColor(40,40,40);pdf.rect(x,cellY,dayW,bodyH);
-    });
-    const recapY=tableY+headH+bodyH;
+    const recapY=tableY+tableH;
     const sum=group.reduce((a,d)=>{const e=p.days[d];if(e.status==='ops'){a.transfer+=e.transfer||0;a.cash+=e.cash||0;}return a;},{transfer:0,cash:0});
     const lineH=recapH/3;
-    pdf.setFont('helvetica','bold');pdf.setFontSize(Math.min(7,Math.max(4,blockH*.065)));pdf.setTextColor(25,25,25);
+    pdf.setFont('helvetica','bold');pdf.setFontSize(6.5);pdf.setTextColor(0,0,0);
     [
      ['Total Omzet Tunai:',fmt(sum.cash)],
      ['Total Omzet Non Tunai:',fmt(sum.transfer)],
@@ -143,7 +131,7 @@ function App(){
      pdf.text(item[0],left+2,yy+lineH*.68);
      pdf.text(item[1],W-right-2,yy+lineH*.68,{align:'right'});
     });
-   });
+   });;
    pdf.setTextColor(0,0,0);pdf.setFont('helvetica','normal');pdf.setFontSize(5);
    pdf.text('Halaman '+(gi+1)+' dari 3 | F4 Portrait',W-right,H-2,{align:'right'});
   }
