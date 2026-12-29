@@ -74,8 +74,10 @@ function App(){
    const group=transactionSlots.filter(d=>p.days[d].includeInPdf);
    if(pi)pdf.addPage([215,330],'portrait');
    pdf.setFillColor(255,255,255);pdf.rect(0,0,W,23,'F');
-   pdf.setTextColor(0,0,0);pdf.setFont('helvetica','bold');pdf.setFontSize(13);
-   pdf.text('LAPORAN OMZET KDMP TINGKAT KECAMATAN',W/2,13,{align:'center'});
+   pdf.setTextColor(0,0,0);pdf.setFont('helvetica','bold');pdf.setFontSize(10);
+   pdf.text('REKAP OMZET KDKMP (KOPERASI DESA/KELURAHAN MERAH PUTIH)',W/2,10,{align:'center',maxWidth:usableW});
+   pdf.setFontSize(9);
+   pdf.text('TINGKAT KECAMATAN TEKUNG',W/2,17,{align:'center'});
    const top=27,bottom=8,blockH=H-top-bottom;
    {
     const y=top;
