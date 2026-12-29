@@ -113,3 +113,49 @@ footer span{color:#555}
   .previewTop .headerActions .iconButton{flex:0 0 42px}
   .previewPanel iframe{flex:1 1 0;min-height:0;height:auto;width:100%;-webkit-overflow-scrolling:touch}
 }
+
+
+/* Ukuran huruf label diperbesar dan perataan form diseragamkan */
+.dayCard label:not(.switchLabel):not(.uploadBox){
+  font-size:11px;
+  letter-spacing:.15px;
+  line-height:1.4;
+  color:#222;
+  text-align:left;
+}
+.dayCard .dayTitle{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:9px 12px;
+}
+.dayCard .switchLabel{
+  display:flex;
+  align-items:center;
+  justify-content:flex-start;
+  gap:7px;
+  font-size:11px;
+  line-height:1.35;
+  letter-spacing:0;
+  color:#222;
+  text-align:left;
+}
+.dayCard .transactionDate{display:block;margin-bottom:12px}
+.dayCard .amountGrid{align-items:start}
+.dayCard .amountGrid label{font-size:10.5px;line-height:1.4}
+.dayCard .uploadBox{
+  font-size:11px;
+  line-height:1.35;
+  letter-spacing:0;
+  text-align:center;
+}
+.dayCard .dayTotal{font-size:11px;line-height:1.4}
+.dayCard .dayTotal b{font-size:12px}
+@media(max-width:700px){
+  .dayCard .dayTitle{justify-content:flex-start}
+  .dayCard .dayTitle>b{width:100%;font-size:12px}
+  .dayCard .switchLabel{min-height:24px}
+  .dayCard .amountGrid{gap:10px}
+  .dayCard .amountGrid label{font-size:11px}
+}
