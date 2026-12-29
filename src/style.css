@@ -37,3 +37,12 @@ input:not([type=file]):not([type=checkbox]) { min-height: 42px; }
 .dateGrid input{font-size:11px!important;padding:9px 7px!important}
 @media(max-width:900px){.dateGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:380px){.dateGrid{grid-template-columns:1fr 1fr}}
+
+.headerActions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.previewOverlay{position:fixed;inset:0;z-index:1000;background:#10251dcc;display:flex;align-items:center;justify-content:center;padding:18px}
+.previewPanel{width:min(1100px,100%);height:min(94vh,1000px);background:#f5f7f5;border-radius:13px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 70px #0005}
+.previewTop{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;background:#fff;border-bottom:1px solid #e1e9e3}
+.previewTop b{display:block;color:#173a2f;font-size:14px}
+.previewTop small{display:block;color:#7a8c80;font-size:10px;margin-top:4px}
+.previewPanel iframe{width:100%;flex:1;border:0;background:#dfe5e1}
+@media(max-width:700px){.headerActions{width:100%}.headerActions button{flex:1}.previewOverlay{padding:0}.previewPanel{height:100dvh;border-radius:0}.previewTop{align-items:flex-start;flex-direction:column}.previewTop .headerActions{width:100%}footer .headerActions{width:100%}}
