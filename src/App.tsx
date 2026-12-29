@@ -76,46 +76,46 @@ function App(){
    points.forEach((p,pi)=>{
     const y=top+pi*blockH;
     const titleH=6;
+    const headH=7;
     const recapH=14;
     const tableY=y+titleH;
     const tableH=blockH-titleH-recapH;
-    const headH=7;
-    const colW=usableW/2;
-    const contentH=tableH-headH;
-    const dayH=contentH/group.length;
+    const bodyH=tableH-headH;
+    const labelW=34;
+    const dayW=(usableW-labelW)/group.length;
+    const rowH=bodyH/2;
     pdf.setDrawColor(35,35,35);pdf.setLineWidth(.25);
     pdf.setFillColor(235,235,235);pdf.rect(left,y,usableW,titleH,'FD');
     pdf.setTextColor(0,0,0);pdf.setFont('helvetica','bold');pdf.setFontSize(8);
     pdf.text((p.name||('TITIK KDMP '+(pi+1))).toUpperCase(),W/2,y+4.2,{align:'center'});
-    const headers=['BUKTI TRANSFER SETORAN','BUKTI CLOSE SHIFT'];
-    headers.forEach((label,ci)=>{
-     const x=left+ci*colW;
-     pdf.setFillColor(240,240,240);pdf.rect(x,tableY,colW,headH,'FD');
-     pdf.setFont('helvetica','bold');pdf.setFontSize(7);
-     pdf.text(label,x+colW/2,tableY+4.6,{align:'center'});
-     group.forEach((d,di)=>{
-      const e=p.days[d],cy=tableY+headH+di*dayH;
-      if(di>0)pdf.line(x,cy,x+colW,cy);
-      pdf.setFont('helvetica','bold');pdf.setFontSize(5.5);pdf.setTextColor(0,0,0);
-      const dateText=(dayDates[d]||d).toUpperCase();
-      const amount=ci===0?e.transfer:e.cash;
-      const photo=ci===0?e.transferPhoto:e.receiptPhoto;
-      const amountLabel=ci===0?'NON TUNAI':'TUNAI';
-      pdf.text(dateText,x+2,cy+3.2);
-      pdf.setFont('helvetica','normal');pdf.setFontSize(5);
-      pdf.text(amountLabel+': '+fmt(e.status==='ops'?(amount||0):0),x+2,cy+6.1);
-      const imgX=x+colW*.47,imgY=cy+1,imgW=colW*.50-2,imgH=Math.max(2,dayH-2);
-      if(e.status==='belum'||!photo){
-       pdf.setFont('helvetica','bold');pdf.setFontSize(5.5);
-       pdf.text('TIDAK ADA TRANSAKSI',imgX+imgW/2,cy+dayH/2+1,{align:'center',maxWidth:imgW});
-      }else{
-       drawImageFit(photo,imgX,imgY,imgW,imgH);
-      }
-      pdf.setDrawColor(70,70,70);
-      pdf.rect(x,cy,colW,dayH);
-     });
-     pdf.rect(x,tableY,colW,tableH);
+    pdf.setFillColor(240,240,240);pdf.rect(left,tableY,labelW,headH,'FD');
+    pdf.setFont('helvetica','bold');pdf.setFontSize(6.5);
+    pdf.text('KETERANGAN',left+2,tableY+4.6);
+    group.forEach((d,di)=>{
+     const x=left+labelW+di*dayW;
+     pdf.setFillColor(240,240,240);pdf.rect(x,tableY,dayW,headH,'FD');
+     pdf.setFont('helvetica','bold');pdf.setFontSize(5.5);
+     pdf.text((dayDates[d]||d).toUpperCase(),x+dayW/2,tableY+4.6,{align:'center',maxWidth:dayW-1});
     });
+    const rowLabels=['BUKTI TRANSFER SETORAN','BUKTI CLOSE SHIFT'];
+    rowLabels.forEach((label,ri)=>{
+     const ry=tableY+headH+ri*rowH;
+     pdf.setFillColor(248,248,248);pdf.rect(left,ry,labelW,rowH,'FD');
+     pdf.setFont('helvetica','bold');pdf.setFontSize(5.5);
+     pdf.text(label,left+1.5,ry+rowH/2+1,{maxWidth:labelW-3});
+     group.forEach((d,di)=>{
+      const e=p.days[d],x=left+labelW+di*dayW;
+      const photo=ri===0?e.transferPhoto:e.receiptPhoto;
+      if(e.status==='belum'||!photo){
+       pdf.setFont('helvetica','bold');pdf.setFontSize(5.2);pdf.setTextColor(0,0,0);
+       pdf.text('TIDAK ADA TRANSAKSI',x+dayW/2,ry+rowH/2+1,{align:'center',maxWidth:dayW-2});
+      }else{
+       drawImageFit(photo,x+1,ry+1,dayW-2,rowH-2);
+      }
+      pdf.setDrawColor(60,60,60);pdf.rect(x,ry,dayW,rowH);
+     });
+    });
+    pdf.rect(left,tableY,usableW,tableH);
     const recapY=tableY+tableH;
     const sum=group.reduce((a,d)=>{const e=p.days[d];if(e.status==='ops'){a.transfer+=e.transfer||0;a.cash+=e.cash||0;}return a;},{transfer:0,cash:0});
     const lineH=recapH/3;
