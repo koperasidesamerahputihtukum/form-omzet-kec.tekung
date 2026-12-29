@@ -119,13 +119,13 @@ function App(){
       const photoGap=3;
       const photoH=Math.max(0,row1H-photoGap-4);
       if(e.transferPhoto)drawImageFit(e.transferPhoto,x+pad,cellY+1,dayW-pad*2,photoH);
-      else pdf.text('BUKTI FOTO BELUM ADA',x+pad,cellY+Math.max(4,row1H*.2),{maxWidth:dayW-3});
+      else pdf.text('TIDAK ADA TRANSAKSI',x+pad,cellY+Math.max(4,row1H*.2),{maxWidth:dayW-3});
       pdf.setFont('helvetica','normal');pdf.setFontSize(captionSize);
       pdf.text('QRIS / TRANSFER: '+fmt(e.transfer),x+pad,cellY+row1H-1.2,{maxWidth:dayW-3});
       const y2=cellY+row1H;
       const photoH2=Math.max(0,row2H-photoGap-4);
       if(e.receiptPhoto)drawImageFit(e.receiptPhoto,x+pad,y2+1,dayW-pad*2,photoH2);
-      else pdf.text('STRUK BELUM ADA',x+pad,y2+Math.max(4,row2H*.2),{maxWidth:dayW-3});
+      else pdf.text('TIDAK ADA TRANSAKSI',x+pad,y2+Math.max(4,row2H*.2),{maxWidth:dayW-3});
       pdf.text('OMZET TUNAI: '+fmt(e.cash),x+pad,y2+row2H-1.2,{maxWidth:dayW-3});
      }
      pdf.setDrawColor(40,40,40);pdf.rect(x,cellY,dayW,bodyH);
