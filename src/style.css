@@ -30,3 +30,10 @@ input:not([type=file]):not([type=checkbox]) { min-height: 42px; }
   .sumCard { padding: 13px; }
   .sumCard strong { font-size: 15px; overflow-wrap: anywhere; }
 }
+
+
+.dateGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:15px}
+.dateGrid label{min-width:0}
+.dateGrid input{font-size:11px!important;padding:9px 7px!important}
+@media(max-width:900px){.dateGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:380px){.dateGrid{grid-template-columns:1fr 1fr}}
