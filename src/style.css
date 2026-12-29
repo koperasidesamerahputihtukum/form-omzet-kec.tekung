@@ -91,3 +91,11 @@ footer span{color:#555}
 .groupTab.selected{background:#111;color:#fff;border-color:#111}
 .dateGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(max-width:900px){.dateGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* Pemilihan beberapa titik untuk ekspor PDF sekaligus */
+.pointSelectRow{display:flex;align-items:center;gap:6px}
+.pointSelectRow .pointTab{flex:1;min-width:0}
+.generateCheck{display:flex;align-items:center;gap:4px;padding:8px 6px;border:1px solid #bbb;border-radius:7px;color:#111;font-size:9px;letter-spacing:0;white-space:nowrap;cursor:pointer}
+.generateCheck input{accent-color:#111;margin:0}
+@media(max-width:700px){.pointSelectRow{min-width:0}.generateCheck{padding:8px 5px}}
