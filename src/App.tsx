@@ -3,13 +3,13 @@ import { jsPDF } from 'jspdf';
 import { Plus, Trash2, FileDown, MapPin, CalendarDays, ImagePlus, Wallet, Landmark, ClipboardList, CheckCircle2, Camera, ChevronDown, AlertTriangle } from 'lucide-react';
 
 type DayKey='senin'|'selasa'|'rabu'|'kamis'|'jumat'|'sabtu'|'minggu';
-type Entry={transfer:number;cash:number;transferPhoto:string;receiptPhoto:string;status:'ops'|'belum'};
+type Entry={transfer:number;cash:number;transferPhoto:string;receiptPhoto:string;status:'ops'|'belum';includeInPdf:boolean};
 type Point={id:string;name:string;days:Record<DayKey,Entry>};
 const FIXED_POINTS=['KDKMP TUKUM','KDKMP TEKUNG','KDKMP KARANGBENDO','KDKMP WONOGRIYO'];
 const days:DayKey[]=['senin','selasa','rabu','kamis','jumat','sabtu','minggu'];
 const transactionSlots:DayKey[]=['senin','selasa','rabu'];
-const emptyEntry=():Entry=>({transfer:0,cash:0,transferPhoto:'',receiptPhoto:'',status:'ops'});
-const newPoint=(name=''):Point=>({id:crypto.randomUUID(),name,days:Object.fromEntries(days.map(d=>[d,emptyEntry()])) as Record<DayKey,Entry>});
+const emptyEntry=(includeInPdf=false):Entry=>({transfer:0,cash:0,transferPhoto:'',receiptPhoto:'',status:'ops',includeInPdf});
+const newPoint=(name=''):Point=>({id:crypto.randomUUID(),name,days:Object.fromEntries(days.map(d=>[d,emptyEntry(transactionSlots.indexOf(d)<2)])) as Record<DayKey,Entry>});
 const money=(n:number)=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(n||0);
 const STORE='kdmp-omzet-kecamatan-v1';
 
@@ -42,7 +42,7 @@ function App(){
  const [saved,setSaved]=useState(true);
  const [notice,setNotice]=useState('');
  const [previewUrl,setPreviewUrl]=useState('');
- useEffect(()=>{const raw=localStorage.getItem(STORE);if(raw){try{const x=JSON.parse(raw);setDistrict(x.district||'Tekung');setDayDates({...{senin:'',selasa:'',rabu:'',kamis:'',jumat:'',sabtu:'',minggu:''},...(x.dayDates||{})});setPoints(FIXED_POINTS.map((name,i)=>{const oldPoint=x.points?.find((p:Point)=>p.name?.toUpperCase()===name)||x.points?.[i];return {...newPoint(name),days:Object.fromEntries(days.map(d=>[d,{...emptyEntry(),...oldPoint?.days?.[d]}])) as Record<DayKey,Entry>};}));}catch{setNotice('Data tersimpan sebelumnya tidak dapat dibaca.')}}},[]);
+ useEffect(()=>{const raw=localStorage.getItem(STORE);if(raw){try{const x=JSON.parse(raw);setDistrict(x.district||'Tekung');setDayDates({...{senin:'',selasa:'',rabu:'',kamis:'',jumat:'',sabtu:'',minggu:''},...(x.dayDates||{})});setPoints(FIXED_POINTS.map((name,i)=>{const oldPoint=x.points?.find((p:Point)=>p.name?.toUpperCase()===name)||x.points?.[i];return {...newPoint(name),days:Object.fromEntries(days.map(d=>[d,{...emptyEntry(transactionSlots.indexOf(d)<2),...oldPoint?.days?.[d],includeInPdf:oldPoint?.days?.[d]?.includeInPdf??(transactionSlots.indexOf(d)<2)}])) as Record<DayKey,Entry>};}));}catch{setNotice('Data tersimpan sebelumnya tidak dapat dibaca.')}}},[]);
  useEffect(()=>{
   try{localStorage.setItem(STORE,JSON.stringify({district,dayDates,points}));setSaved(true);}
   catch{setSaved(false);setNotice('Penyimpanan browser penuh. Hapus beberapa foto atau ekspor PDF sebagai cadangan.');}
@@ -69,8 +69,9 @@ function App(){
     pdf.addImage(data,'JPEG',x+(w-iw)/2,y+(h-ih)/2,iw,ih,undefined,'FAST');
    }catch{}
   };
-  const group=transactionSlots;
+  if(chosenPoints.some(p=>!transactionSlots.some(d=>p.days[d].includeInPdf))){setNotice('Pilih minimal satu transaksi untuk PDF pada setiap KDKMP yang dicentang.');return;}
   chosenPoints.forEach((p,pi)=>{
+   const group=transactionSlots.filter(d=>p.days[d].includeInPdf);
    if(pi)pdf.addPage([215,330],'portrait');
    pdf.setFillColor(255,255,255);pdf.rect(0,0,W,23,'F');
    pdf.setTextColor(0,0,0);pdf.setFont('helvetica','bold');pdf.setFontSize(13);
@@ -141,13 +142,13 @@ function App(){
  };
  const point=points[active];
  return <div className="app"><aside className="sidebar"><div className="brand"><div className="brandIcon">KD</div><div><b>KDMP TUKUM</b><small>PELAPORAN KECAMATAN</small></div></div><div className="sideLabel">MENU UTAMA</div><div className="nav active"><ClipboardList size={18}/> Input Laporan</div><div className="sideInfo"><span className="dot"/>{saved?'Tersimpan otomatis':'Penyimpanan perlu perhatian'}</div><div className="sideBottom">Laporan Omzet<br/><b>Versi 1.0.1</b></div></aside>
- <main className="main"><header><div><div className="eyebrow">SISTEM PELAPORAN KDMP</div><h1>Laporan Omzet Kecamatan</h1><p>Pilih titik KDMP, isi tiga transaksi, lalu pilih KDKMP untuk dibuat PDF.</p></div><div className="headerActions"><button className="secondary" onClick={()=>exportPDF(true)}><ClipboardList size={17}/> Tinjau PDF ({selectedPointIds.length})</button><button className="primary" onClick={()=>exportPDF()}><FileDown size={17}/> Unduh PDF F4 Portrait ({selectedPointIds.length})</button></div></header>
+ <main className="main"><header><div><div className="eyebrow">SISTEM PELAPORAN KDMP</div><h1>Laporan Omzet Kecamatan</h1><p>Pilih titik KDMP, isi transaksi, centang yang akan dimasukkan PDF, lalu pilih KDKMP.</p></div><div className="headerActions"><button className="secondary" onClick={()=>exportPDF(true)}><ClipboardList size={17}/> Tinjau PDF ({selectedPointIds.length})</button><button className="primary" onClick={()=>exportPDF()}><FileDown size={17}/> Unduh PDF F4 Portrait ({selectedPointIds.length})</button></div></header>
  {notice&&<div className="notice"><AlertTriangle size={16}/><span>{notice}</span><button onClick={()=>setNotice('')} aria-label="Tutup">×</button></div>}
- <section className="panel"><div className="sectionTitle"><div><span className="step">02</span><div><h2>Daftar titik KDMP desa</h2><p>Centang KDKMP yang ingin dibuat PDF. Setiap KDKMP mendapat satu halaman dengan tiga kolom transaksi.</p></div></div></div>
+ <section className="panel"><div className="sectionTitle"><div><span className="step">02</span><div><h2>Daftar titik KDMP desa</h2><p>Centang transaksi yang ingin dimasukkan ke PDF (default dua transaksi), lalu pilih KDKMP yang akan dibuat PDF.</p></div></div></div>
  <div className="workspace"><div className="pointList">{points.map((p,i)=><div className="pointSelectRow" key={p.id}><button type="button" className={'pointTab '+(active===i?'selected':'')} onClick={()=>setActive(i)}><span className="pointNum">{String(i+1).padStart(2,'0')}</span><span>{p.name}</span><ChevronDown size={14}/></button><label className="generateCheck"><input type="checkbox" checked={selectedPointIds.includes(p.id)} onChange={ev=>setSelectedPointIds(old=>ev.target.checked?[...old,p.id]:old.filter(id=>id!==p.id))}/> PDF</label></div>)}</div>
  {point&&<div className="pointEditor"><div className="pointHead"><div><small>SEDANG DIEDIT</small><h3>{point.name}</h3></div></div>
  
- <div className="dayForms">{transactionSlots.map((d,i)=>{const e=point.days[d];return <div className="dayCard" key={d}><div className="dayTitle"><b>TRANSAKSI {i+1}</b><label className="switchLabel"><input type="checkbox" checked={e.status==='belum'} onChange={ev=>patchEntry(point.id,d,{status:ev.target.checked?'belum':'ops',...(ev.target.checked?{transfer:0,cash:0}:{})})}/> Tidak ada transaksi</label></div>
+ <div className="dayForms">{transactionSlots.map((d,i)=>{const e=point.days[d];return <div className="dayCard" key={d}><div className="dayTitle"><b>TRANSAKSI {i+1}</b><label className="switchLabel"><input type="checkbox" checked={e.includeInPdf} onChange={ev=>patchEntry(point.id,d,{includeInPdf:ev.target.checked})}/> Masukkan PDF</label><label className="switchLabel"><input type="checkbox" checked={e.status==='belum'} onChange={ev=>patchEntry(point.id,d,{status:ev.target.checked?'belum':'ops',...(ev.target.checked?{transfer:0,cash:0}:{})})}/> Tidak ada transaksi</label></div>
  <label className="transactionDate">HARI / TANGGAL<input type="text" value={dayDates[d]} onChange={ev=>setDayDates(old=>({...old,[d]:ev.target.value}))} placeholder="Masukkan hari / tanggal"/></label><div className="amountGrid"><label>NON TUNAI (QRIS / TRANSFER) (Rp)<input type="number" min="0" value={e.transfer||''} onChange={ev=>patchEntry(point.id,d,{transfer:Math.max(0,Number(ev.target.value))})} placeholder="0" disabled={e.status==='belum'}/></label><label>TUNAI (Rp)<input type="number" min="0" value={e.cash||''} onChange={ev=>patchEntry(point.id,d,{cash:Math.max(0,Number(ev.target.value))})} placeholder="0" disabled={e.status==='belum'}/></label></div>
  <div className="uploadGrid"><label className="uploadBox"><input type="file" accept="image/*" disabled={e.status==='belum'} onChange={ev=>upload(point.id,d,'transferPhoto',ev.target.files?.[0])}/><ImagePlus size={17}/><span>{e.transferPhoto?'Bukti transfer terunggah':'Bukti Transfer Setoran'}</span></label><label className="uploadBox"><input type="file" accept="image/*" disabled={e.status==='belum'} onChange={ev=>upload(point.id,d,'receiptPhoto',ev.target.files?.[0])}/><Camera size={17}/><span>{e.receiptPhoto?'Bukti close shift terunggah':'Bukti Close Shift'}</span></label></div>
  <div className="dayTotal">Total hari ini <b>{money(e.status==='ops'?e.transfer+e.cash:0)}</b></div></div>})}</div></div>}</div></section>
